@@ -57,11 +57,7 @@ const AdminOrders: React.FC = () => {
                 const transformedOrders = backendOrders.map((order: StoreOrder) => ({
                     id: order.id,
                     customer: order.User?.username || "Bilinmeyen Müşteri", // Kullanıcı adı
-                    total: order.items?.reduce(
-                        (sum: number, item: StoreOrderItem) =>
-                            sum + item.quantity * (item.Product?.price || 0),
-                        0
-                    ) || 0,
+                    total: order.total,
                     status: order.status || "Bilinmiyor",
                     items: order.items?.map((item: StoreOrderItem) => ({
                         productName: item.Product?.name || "Bilinmeyen Ürün",
