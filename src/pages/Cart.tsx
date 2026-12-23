@@ -68,14 +68,14 @@ const Cart: React.FC = () => {
 
             const order = {
                 userId: userId,
-                total: Number(totalPrice.toFixed(2)), // "price" yerine "total" kullanılıyor
+                total: Number(totalPrice.toFixed(2)),
+                deliveryAddress: address.trim(),
+                paymentType,
                 items: cart.map((item) => ({
                     productId: item.id,
                     quantity: item.quantity,
                 })),
             };
-
-            console.log("Gönderilecek Sipariş Verisi:", order);
 
             await addOrder(order);
 

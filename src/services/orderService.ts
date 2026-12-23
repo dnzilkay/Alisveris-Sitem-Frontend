@@ -20,6 +20,19 @@ export interface StoreOrder {
     User?: { username: string };
 }
 
+export interface NewOrder {
+    userId: number;
+    total: number;
+    deliveryAddress: string;
+    paymentType: string;
+    items: OrderItem[];
+}
+
+// Backend toplam tutarı `price` alanında döndürür.
+type BackendOrder = Omit<StoreOrder, "total"> & { price: number };
+
+const fromBackend = ({ price, ...order }: BackendOrder): StoreOrder => ({ ...order, total: price });
+
 const mockOrders: StoreOrder[] = [
     {
         id: 1,
@@ -59,10 +72,10 @@ const mergeProducts = (orders: StoreOrder[], products: CatalogProduct[]): StoreO
 export const getOrders = async (): Promise<StoreOrder[]> => {
     if (useBackend) {
         const [ordersResponse, products] = await Promise.all([
-            apiClient.get<StoreOrder[]>("/orders"),
+            apiClient.get<BackendOrder[]>("/orders"),
             fetchProducts(),
         ]);
-        return mergeProducts(ordersResponse.data, products);
+        return mergeProducts(ordersResponse.data.map(fromBackend), products);
     }
 
     const products = await fetchProducts();
@@ -72,8 +85,8 @@ export const getOrders = async (): Promise<StoreOrder[]> => {
 };
 export const updateOrderStatus = async (id: number, status: string): Promise<StoreOrder> => {
     if (useBackend) {
-        const response = await apiClient.put<StoreOrder>(`/orders/${id}`, { status });
-        return response.data;
+        const response = await apiClient.put<Omit<BackendOrder, "items">>(`/orders/${id}`, { status });
+        return fromBackend({ items: [], ...response.data });
     }
 
     const order = mockOrders.find((candidate) => candidate.id === id);
@@ -84,15 +97,19 @@ export const updateOrderStatus = async (id: number, status: string): Promise<Sto
     return new Promise((resolve) => window.setTimeout(() => resolve({ ...order }), 140));
 };
 
-export const addOrder = async (order: Omit<StoreOrder, "id" | "status">): Promise<StoreOrder> => {
+export const addOrder = async (order: NewOrder): Promise<StoreOrder> => {
     if (useBackend) {
-        const response = await apiClient.post<StoreOrder>("/orders", order);
-        return response.data;
+        // Kullanıcı token'dan, toplam ise ürün fiyatlarından backend'de belirlenir.
+        const { items, deliveryAddress, paymentType } = order;
+        const response = await apiClient.post<BackendOrder>("/orders", { items, deliveryAddress, paymentType });
+        return fromBackend(response.data);
     }
 
     const newOrder: StoreOrder = {
         id: Math.max(0, ...mockOrders.map((item) => item.id)) + 1,
-        ...order,
+        userId: order.userId,
+        total: order.total,
+        items: order.items,
         status: "Hazırlanıyor",
     };
     mockOrders.push(newOrder);
