@@ -1,4 +1,5 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
+import { TOKEN_KEY } from '../apiClient';
 import { loginUser, logoutUser } from '../services/authService';
 
 interface User {
@@ -31,7 +32,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             }
             const tokenPayload = JSON.parse(atob(response.token.split('.')[1]));
             setUser(tokenPayload);
-            localStorage.setItem('authToken', response.token);
+            localStorage.setItem(TOKEN_KEY, response.token);
         } catch (error) {
             console.error("Giriş hatası:", error);
         }
@@ -45,7 +46,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     // **Kullanıcı Oturumunu Yükleme**
     useEffect(() => {
-        const token = localStorage.getItem('authToken');
+        const token = localStorage.getItem(TOKEN_KEY);
         if (token) {
             const tokenPayload = JSON.parse(atob(token.split('.')[1]));
             if (tokenPayload.exp > Math.floor(Date.now() / 1000)) {

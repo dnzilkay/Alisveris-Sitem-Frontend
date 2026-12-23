@@ -1,4 +1,4 @@
-import apiClient from '../apiClient';
+import apiClient, { TOKEN_KEY } from '../apiClient';
 import { getUsers, addUser } from './userService';
 
 const useBackend = import.meta.env.VITE_USE_BACKEND === "true";
@@ -43,12 +43,11 @@ export const loginUser = async (data: { email: string; password: string }) => {
         if (useBackend) {
             const response = await apiClient.post('/users/login', data);
 
-            console.log(response);
             if (!response.data.token) {
                 throw new Error("Sunucudan geçerli bir token alınamadı.");
             }
 
-            localStorage.setItem("authToken", response.data.token);
+            localStorage.setItem(TOKEN_KEY, response.data.token);
             return response.data;
         } else {
             const users = await getUsers();
@@ -60,7 +59,7 @@ export const loginUser = async (data: { email: string; password: string }) => {
                 throw new Error("Kullanıcı adı veya şifre hatalı!");
             }
             const mockToken = generateFakeJWT(user.id, user.username, user.email, user.role);
-            localStorage.setItem("authToken", mockToken);
+            localStorage.setItem(TOKEN_KEY, mockToken);
             return { token: mockToken, user: { id: user.id, username: user.username, role: user.role } };
         }
     } catch (error) {
@@ -71,5 +70,5 @@ export const loginUser = async (data: { email: string; password: string }) => {
 
 // **Kullanıcı Çıkış (Logout)**
 export const logoutUser = () => {
-    localStorage.removeItem('authToken');
+    localStorage.removeItem(TOKEN_KEY);
 };
